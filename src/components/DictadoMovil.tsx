@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Mic, MicOff, Plus, RotateCcw, X } from "lucide-react";
-import { interpretarVoz } from "@/app/(app)/transacciones/dictado";
+import { Check, Loader2, Mic, MicOff, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
+import { buscarEnCatalogo, interpretarVoz } from "@/app/(app)/transacciones/dictado";
 import { crearConceptoRapido, crearProveedorRapido } from "@/app/(app)/catalogos/rapido";
-import type { Coincidencia, Interpretacion } from "@/lib/dictado";
+import type { Coincidencia, Interpretacion, ItemCatalogo } from "@/lib/dictado";
 import type { CuentaRapida } from "./BarraMovil";
 
 // Reconocimiento de voz del navegador (Chrome en Android lo trae; se escribe en español de México)
@@ -43,7 +43,7 @@ export default function DictadoMovil({ cuentas, esTitular, onCerrar }: {
   const [monto, setMonto] = useState("");
   const [proveedor, setProveedor] = useState<Coincidencia | null>(null);
   const [concepto, setConcepto] = useState<Coincidencia | null>(null);
-  const [creando, setCreando] = useState<string | null>(null);
+  const [editando, setEditando] = useState<{ proveedor: boolean; concepto: boolean }>({ proveedor: false, concepto: false });
   const rec = useRef<Reconocedor | null>(null);
   const acumulado = useRef("");
 
@@ -60,6 +60,7 @@ export default function DictadoMovil({ cuentas, esTitular, onCerrar }: {
     setMonto(res.monto ?? "");
     setProveedor(res.proveedor);
     setConcepto(res.concepto);
+    setEditando({ proveedor: false, concepto: false });
   }
 
   function escuchar() {
@@ -109,17 +110,6 @@ export default function DictadoMovil({ cuentas, esTitular, onCerrar }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function darDeAlta(cual: "proveedor" | "concepto") {
-    const c = cual === "proveedor" ? proveedor : concepto;
-    if (!c?.dicho) return;
-    setCreando(cual);
-    const res = await (cual === "proveedor" ? crearProveedorRapido : crearConceptoRapido)(c.dicho);
-    setCreando(null);
-    if (!res.valor) { setError(res.error ?? "No se pudo dar de alta."); return; }
-    const nuevo = { valor: res.valor, etiqueta: res.etiqueta ?? c.dicho.toUpperCase(), dicho: c.dicho };
-    if (cual === "proveedor") setProveedor(nuevo); else setConcepto(nuevo);
-  }
-
   function continuar() {
     if (!cuenta) { setError("Elige la cuenta."); return; }
     const q = new URLSearchParams({ nuevo: "1", voz: "1", tipo });
@@ -132,29 +122,33 @@ export default function DictadoMovil({ cuentas, esTitular, onCerrar }: {
     router.push(`/transacciones/${cuenta}?${q.toString()}`);
   }
 
-  const fila = (etiqueta: string, c: Coincidencia | null, cual: "proveedor" | "concepto") => (
-    <div className="py-2.5">
-      <p className="text-sm text-muted">{etiqueta}</p>
-      {!c ? (
-        <p className="text-base text-muted">— (lo puedes elegir después)</p>
-      ) : c.valor ? (
-        <p className="flex items-center gap-1.5 text-lg font-semibold"><Check className="h-5 w-5 shrink-0 text-ok" aria-hidden />{c.etiqueta}</p>
-      ) : (
-        <div>
-          <p className="text-base">“{c.dicho}” <span className="text-sm text-warn">no está en tus {cual === "proveedor" ? "proveedores" : "conceptos"}</span></p>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {esTitular && (
-              <button type="button" className="btn-secondary" onClick={() => void darDeAlta(cual)} disabled={creando !== null}>
-                {creando === cual ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
-                Dar de alta “{c.dicho.toUpperCase()}”
-              </button>
-            )}
-            <button type="button" className="btn-ghost" onClick={() => (cual === "proveedor" ? setProveedor(null) : setConcepto(null))}>Dejarlo vacío</button>
+  const fila = (etiqueta: string, c: Coincidencia | null, cual: "proveedor" | "concepto") => {
+    const elegir = (x: Coincidencia | null) => {
+      if (cual === "proveedor") setProveedor(x); else setConcepto(x);
+      setEditando((e) => ({ ...e, [cual]: false }));
+    };
+    const abierto = editando[cual] || (c !== null && !c.valor);
+    return (
+      <div className="py-2.5">
+        <p className="text-sm text-muted">{etiqueta}</p>
+        {!abierto && (!c ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-base text-muted">— (lo puedes elegir después)</p>
+            <button type="button" className="btn-ghost" onClick={() => setEditando((e) => ({ ...e, [cual]: true }))}><Search className="h-4 w-4" aria-hidden /> Buscar</button>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-1.5 text-lg font-semibold"><Check className="h-5 w-5 shrink-0 text-ok" aria-hidden /><span className="truncate">{c.etiqueta}</span></p>
+            <button type="button" className="btn-ghost shrink-0" onClick={() => setEditando((e) => ({ ...e, [cual]: true }))}><Pencil className="h-4 w-4" aria-hidden /> Cambiar</button>
+          </div>
+        ))}
+        {abierto && (
+          <CorregirCampo key={`${cual}-${c?.dicho ?? ""}`} cual={cual} dicho={c?.dicho ?? ""} noEncontrado={!!c && !c.valor}
+            esTitular={esTitular} onElegir={elegir} onCancelar={c?.valor ? () => setEditando((e) => ({ ...e, [cual]: false })) : undefined} />
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Dictar movimiento" data-dictado>
@@ -228,11 +222,97 @@ export default function DictadoMovil({ cuentas, esTitular, onCerrar }: {
         )}
 
         {r && !escuchando && (
-          <button type="button" className="btn-primary mt-4 w-full justify-center py-3 text-base" onClick={continuar} disabled={!cuenta || creando !== null} data-continuar-dictado>
+          <button type="button" className="btn-primary mt-4 w-full justify-center py-3 text-base" onClick={continuar} disabled={!cuenta} data-continuar-dictado>
             Continuar y revisar
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+// Corregir proveedor o concepto: sugerencias parecidas a lo dictado, buscador para escribir
+// otro nombre, alta rápida con el texto corregido, o dejarlo vacío.
+function CorregirCampo({ cual, dicho, noEncontrado, esTitular, onElegir, onCancelar }: {
+  cual: "proveedor" | "concepto";
+  dicho: string;
+  noEncontrado: boolean;
+  esTitular: boolean;
+  onElegir: (c: Coincidencia | null) => void;
+  onCancelar?: () => void;
+}) {
+  const [texto, setTexto] = useState(dicho);
+  const [resultados, setResultados] = useState<ItemCatalogo[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [creando, setCreando] = useState(false);
+  const [error, setError] = useState<string>();
+  const plural = cual === "proveedor" ? "proveedores" : "conceptos";
+
+  // Busca mientras escribe (con una pequeña pausa para no buscar en cada letra)
+  useEffect(() => {
+    let vivo = true;
+    const t = setTimeout(async () => {
+      if (texto.trim().length < 2) { setResultados(null); return; }
+      setBuscando(true);
+      const r = await buscarEnCatalogo(cual, texto);
+      if (!vivo) return;
+      setBuscando(false);
+      setResultados(r);
+    }, 300);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [texto, cual]);
+
+  async function alta() {
+    if (texto.trim().length < 2) return;
+    setCreando(true);
+    setError(undefined);
+    const r = await (cual === "proveedor" ? crearProveedorRapido : crearConceptoRapido)(texto);
+    setCreando(false);
+    if (!r.valor) { setError(r.error ?? "No se pudo dar de alta."); return; }
+    onElegir({ valor: r.valor, etiqueta: r.etiqueta ?? texto.toUpperCase(), dicho: texto });
+  }
+
+  const exacto = resultados?.some((x) => x.etiqueta.trim().toUpperCase() === texto.trim().toUpperCase());
+
+  return (
+    <div className="mt-1" data-corregir={cual}>
+      {noEncontrado && texto === dicho && (
+        <p className="mb-1.5 text-sm text-warn">“{dicho}” no está tal cual en tus {plural}. Elige uno parecido, corrige el texto o dalo de alta.</p>
+      )}
+      <label htmlFor={`corregir-${cual}`} className="sr-only">Buscar en {plural}</label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+        <input id={`corregir-${cual}`} type="search" value={texto} onChange={(e) => setTexto(e.target.value)} enterKeyHint="search"
+          className="input pl-9 text-base" placeholder={`Buscar en ${plural}…`} autoComplete="off" />
+        {buscando && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted" aria-hidden />}
+      </div>
+      {resultados && (
+        resultados.length ? (
+          <ul className="mt-1.5 divide-y divide-border rounded-lg border border-border" aria-label={`${plural} parecidos`}>
+            {resultados.map((x) => (
+              <li key={x.valor}>
+                <button type="button" className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-base hover:bg-primary-soft"
+                  onClick={() => onElegir({ valor: x.valor, etiqueta: x.etiqueta, dicho: texto })}>
+                  <Check className="h-4 w-4 shrink-0 text-muted" aria-hidden />{x.etiqueta}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1.5 text-sm text-muted">No hay {plural} parecidos a “{texto}”.</p>
+        )
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {esTitular && !exacto && texto.trim().length >= 2 && (
+          <button type="button" className="btn-secondary" onClick={() => void alta()} disabled={creando}>
+            {creando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+            Dar de alta “{texto.trim().toUpperCase()}”
+          </button>
+        )}
+        <button type="button" className="btn-ghost" onClick={() => onElegir(null)}>Dejarlo vacío</button>
+        {onCancelar && <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>}
+      </div>
+      {error && <p role="alert" className="mt-1 text-sm text-danger">{error}</p>}
     </div>
   );
 }

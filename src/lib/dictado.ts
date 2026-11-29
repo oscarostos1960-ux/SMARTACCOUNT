@@ -75,6 +75,23 @@ export function parecido(dicho: string[], item: string[]) {
 type Preparado = ItemCatalogo & { t: string[] };
 const preparar = (lista: ItemCatalogo[]): Preparado[] => lista.map((x) => ({ ...x, t: tokens(x.etiqueta) }));
 
+// Búsqueda para corregir: los elementos que más se parecen a lo escrito (contiene, empieza con, o parecido)
+export function buscarParecidos(texto: string, lista: ItemCatalogo[], cuantos = 8): ItemCatalogo[] {
+  const t = tokens(texto), plano = normalizar(texto);
+  if (!plano) return [];
+  return preparar(lista)
+    .map((x) => {
+      const n = normalizar(x.etiqueta);
+      const p = n === plano ? 1 : n.startsWith(plano) ? 0.97 : n.includes(plano) ? 0.93
+        : Math.max(parecido(t, x.t), significativas(t).some((w) => w.length >= 3 && n.includes(w)) ? 0.5 : 0);
+      return { x, p };
+    })
+    .filter((r) => r.p >= 0.34)
+    .sort((a, b) => b.p - a.p || a.x.etiqueta.length - b.x.etiqueta.length)
+    .slice(0, cuantos)
+    .map((r) => ({ valor: r.x.valor, etiqueta: r.x.etiqueta }));
+}
+
 function mejor(dicho: string[], lista: Preparado[]) {
   let res: { item: Preparado; p: number } | null = null;
   for (const item of lista) {
