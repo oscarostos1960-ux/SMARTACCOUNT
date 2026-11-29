@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { ArrowLeftRight, Plus } from "lucide-react";
 import FiltrosMovimientos from "@/components/movimientos/FiltrosMovimientos";
 import TablaMovimientos, { type Clasif } from "@/components/movimientos/TablaMovimientos";
-import { DialogoMovimiento, DialogoTransferencia, type Opcion } from "@/components/movimientos/DialogoMovimiento";
+import { DialogoMovimiento, DialogoTransferencia, type Inicial, type Opcion } from "@/components/movimientos/DialogoMovimiento";
 import {
   aConsulta, COLUMNAS_CUENTA, type CuentaCorta, type Filtros, type Movimiento, type Totales,
 } from "@/lib/transacciones";
 
 export default function MovimientosVista({
   cuenta, movimientos, total, totales, filtros, porPagina, siguienteFolio,
-  conceptos, proveedores, clasificaciones, cuentas, puedeEditar, abrirNuevo = false, esTitular = false,
+  conceptos, proveedores, clasificaciones, cuentas, puedeEditar, abrirNuevo = false, esTitular = false, dictado,
 }: {
   cuenta: CuentaCorta;
   movimientos: Movimiento[];
@@ -27,21 +27,25 @@ export default function MovimientosVista({
   puedeEditar: boolean;
   esTitular?: boolean;    // puede crear pagos programados (Duplicar como pago programado)
   abrirNuevo?: boolean;   // ?nuevo=1: abre directo la captura (acceso rápido del celular)
+  dictado?: { inicial: Inicial; aviso: string };   // ?voz=1: captura prellenada con lo dictado
 }) {
   const [abierto, setAbierto] = useState<Movimiento | "nuevo" | "transferencia" | null>(puedeEditar && abrirNuevo ? "nuevo" : null);
   // Se quita ?nuevo=1 de la dirección para que al recargar no se vuelva a abrir
   useEffect(() => {
     if (!abrirNuevo) return;
     const u = new URL(window.location.href);
-    u.searchParams.delete("nuevo");
+    for (const k of ["nuevo", "voz", "tipo", "monto", "prov", "conc", "dicho"]) u.searchParams.delete(k);
     window.history.replaceState(null, "", u.pathname + u.search);
   }, [abrirNuevo]);
   const [version, setVersion] = useState(0);
+  // Lo dictado solo prellena la primera captura que se abre sola
+  const [conDictado, setConDictado] = useState(!!dictado);
   const base = `/transacciones/${cuenta.cuenta_id}`;
   const { pagina, ...sinPagina } = filtros;
   const hayFiltros = !!(filtros.desde || filtros.hasta || filtros.texto || filtros.concepto || filtros.proveedor || filtros.clasificaciones?.length || filtros.tipo);
 
   function abrir(m: Movimiento | "nuevo" | "transferencia") {
+    setConDictado(false);
     setVersion((v) => v + 1);
     setAbierto(m);
   }
@@ -92,7 +96,9 @@ export default function MovimientosVista({
           puedeEditar={puedeEditar}
           puedeProgramar={esTitular}
           cuentasMover={cuentas}
-          onCerrar={() => setAbierto(null)}
+          inicial={abierto === "nuevo" && conDictado ? dictado?.inicial : undefined}
+          aviso={abierto === "nuevo" && conDictado ? dictado?.aviso : undefined}
+          onCerrar={() => { setAbierto(null); setConDictado(false); }}
         />
       )}
     </>

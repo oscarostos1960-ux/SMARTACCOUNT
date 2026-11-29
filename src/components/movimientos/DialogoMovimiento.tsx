@@ -12,6 +12,7 @@ import {
 } from "@/app/(app)/transacciones/actions";
 import Documentos, { subirArchivos } from "./Documentos";
 import AvisosMovimiento, { ListaResultados } from "./Avisos";
+import SelectorClasificaciones from "./SelectorClasificaciones";
 import type { ResultadoAviso } from "@/lib/avisos";
 import type { Clasif } from "./TablaMovimientos";
 import { crearConceptoRapido, crearProveedorRapido } from "@/app/(app)/catalogos/rapido";
@@ -145,7 +146,6 @@ export function DialogoMovimiento({
   const conceptoInicial = val("concepto_id", m?.concepto_id ? String(m.concepto_id) : p?.concepto_id ?? "");
   const conceptosVisibles = conceptos.filter((c) => c.activo || c.valor === conceptoInicial);
   const proveedoresVisibles = proveedores.filter((x) => x.activo || x.valor === String(m?.proveedor_id));
-  const clasifVisibles = clasificaciones.filter((c) => c.activo || clasifElegidas.has(String(c.id)));
   const e = estado.errores ?? {};
   const soloLectura = !puedeEditar;
   const titulo = tituloFijo ?? (soloLectura ? "Detalle del movimiento" : m ? `Editar movimiento · folio ${m.folio}` : "Nuevo movimiento");
@@ -275,21 +275,8 @@ export function DialogoMovimiento({
             ) : (
               <input type="hidden" name="tipo_cambio" value={m ? String(Number(m.tipo_cambio)) : "1"} />
             )}
-            {clasifVisibles.length > 0 && (
-              <fieldset className={`sm:col-span-6 ${extra}`}>
-                <legend className="label">Clasificaciones</legend>
-                <div className="flex flex-wrap gap-2">
-                  {clasifVisibles.map((c) => (
-                    <label key={c.id} className="cursor-pointer">
-                      <input type="checkbox" name="clasificaciones" value={c.id} defaultChecked={clasifElegidas.has(String(c.id))} className="peer sr-only" />
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
-                        <span className="h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden />{c.nombre}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
+            <SelectorClasificaciones key={`k${version}`} id="m-clasif" clasificaciones={clasificaciones} elegidas={clasifElegidas}
+              puedeCrear={!soloLectura} className={`sm:col-span-6 ${extra}`} />
             <Campo id="m-obs" etiqueta="Observaciones" className="sm:col-span-6">
               <textarea id="m-obs" name="observaciones" rows={2} defaultValue={val("observaciones", m?.observaciones ?? p?.observaciones ?? "")} className="input" />
             </Campo>

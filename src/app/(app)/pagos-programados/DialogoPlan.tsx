@@ -8,6 +8,7 @@ import { Campo, Dialogo, type Opcion } from "@/components/movimientos/DialogoMov
 import { crearConceptoRapido, crearProveedorRapido } from "@/app/(app)/catalogos/rapido";
 import type { OpcionCombo } from "@/components/Combobox";
 import type { Clasif } from "@/components/movimientos/TablaMovimientos";
+import SelectorClasificaciones from "@/components/movimientos/SelectorClasificaciones";
 import { fecha as fechaTexto, hoyCDMX } from "@/lib/formato";
 import { FRECUENCIAS, describirFrecuencia, type CopiaPago, type PagoProgramado } from "@/lib/pagos";
 import type { CuentaCorta } from "@/lib/transacciones";
@@ -226,21 +227,8 @@ export default function DialogoPlan({
           <Campo id="p-l3" etiqueta="Leyenda 3" className="sm:col-span-6 max-sm:hidden">
             <ComboTexto id="p-l3" nombre="leyenda3" valor={textos.leyenda3} onCambio={ponerTexto("leyenda3")} onElegir={(x) => alElegir("leyenda3", x)} opciones={opciones.leyenda3} maxLength={500} />
           </Campo>
-          {clasificaciones.length > 0 && (
-            <fieldset className="sm:col-span-6 max-sm:hidden">
-              <legend className="label">Clasificaciones</legend>
-              <div key={`k${version}`} className="flex flex-wrap gap-2">
-                {clasificaciones.filter((c) => c.activo || clasifElegidas.has(String(c.id))).map((c) => (
-                  <label key={c.id} className="cursor-pointer">
-                    <input type="checkbox" name="clasificaciones" value={c.id} defaultChecked={clasifElegidas.has(String(c.id))} className="peer sr-only" />
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
-                      <span className="h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden />{c.nombre}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
+          <SelectorClasificaciones key={`k${version}`} id="p-clasif" clasificaciones={clasificaciones} elegidas={clasifElegidas}
+            puedeCrear={!soloLectura} className="sm:col-span-6 max-sm:hidden" />
           <Campo id="p-obs" etiqueta="Observaciones" className="sm:col-span-6">
             <textarea id="p-obs" name="observaciones" rows={2} defaultValue={val("observaciones", b?.observaciones ?? "")} className="input" />
           </Campo>

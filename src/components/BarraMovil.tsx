@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { CalendarClock, CalendarPlus, Home, Landmark, Plus, X } from "lucide-react";
+import { CalendarClock, CalendarPlus, Home, Landmark, Mic, Plus, X } from "lucide-react";
 import { dinero } from "@/lib/formato";
+import DictadoMovil from "./DictadoMovil";
 
 // Barra inferior para el celular: lo más usado a un toque (saldos, registrar un pago, programar un pago).
 export type CuentaRapida = { cuenta_id: number; nombre: string; moneda: string; saldo: number };
@@ -18,6 +19,7 @@ export default function BarraMovil({ cuentas, esTitular }: { cuentas: CuentaRapi
   const router = useRouter();
   const [eligiendo, setEligiendo] = useState(false);
   const [ultima, setUltima] = useState<number | null>(null);
+  const [dictando, setDictando] = useState(false);
 
   // La cuenta usada la última vez va primero
   const ordenadas = ultima ? [...cuentas].sort((a, b) => (a.cuenta_id === ultima ? -1 : b.cuenta_id === ultima ? 1 : 0)) : cuentas;
@@ -46,6 +48,11 @@ export default function BarraMovil({ cuentas, esTitular }: { cuentas: CuentaRapi
             Registrar
           </button>
         )}
+        {cuentas.length > 0 && (
+          <button type="button" className={`${item} text-primary`} onClick={() => setDictando(true)} data-dictar>
+            <Mic className="h-5 w-5" aria-hidden /> Dictar
+          </button>
+        )}
         {esTitular && (
           <Link href="/pagos-programados?nuevo=1" className={`${item} text-muted`} data-programar>
             <CalendarPlus className="h-5 w-5" aria-hidden /> Programar
@@ -55,6 +62,8 @@ export default function BarraMovil({ cuentas, esTitular }: { cuentas: CuentaRapi
           <CalendarClock className="h-5 w-5" aria-hidden /> Por pagar
         </Link>
       </nav>
+
+      {dictando && <DictadoMovil cuentas={cuentas} esTitular={esTitular} onCerrar={() => setDictando(false)} />}
 
       {eligiendo && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="¿En qué cuenta?">
