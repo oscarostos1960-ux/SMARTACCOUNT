@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CalendarClock, CalendarPlus, Home, Landmark, Mic, Plus, X } from "lucide-react";
 import { dinero } from "@/lib/formato";
-import DictadoMovil from "./DictadoMovil";
+import GrabarPendiente from "./GrabarPendiente";
 
 // Barra inferior para el celular: lo más usado a un toque (saldos, registrar un pago, programar un pago).
 export type CuentaRapida = { cuenta_id: number; nombre: string; moneda: string; saldo: number };
@@ -50,7 +50,7 @@ export default function BarraMovil({ cuentas, esTitular }: { cuentas: CuentaRapi
         )}
         {cuentas.length > 0 && (
           <button type="button" className={`${item} text-primary`} onClick={() => setDictando(true)} data-dictar>
-            <Mic className="h-5 w-5" aria-hidden /> Dictar
+            <Mic className="h-5 w-5" aria-hidden /> Grabar
           </button>
         )}
         {esTitular && (
@@ -63,7 +63,7 @@ export default function BarraMovil({ cuentas, esTitular }: { cuentas: CuentaRapi
         </Link>
       </nav>
 
-      {dictando && <DictadoMovil cuentas={cuentas} esTitular={esTitular} onCerrar={() => setDictando(false)} />}
+      {dictando && <GrabarPendiente onCerrar={() => setDictando(false)} />}
 
       {eligiendo && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="¿En qué cuenta?">

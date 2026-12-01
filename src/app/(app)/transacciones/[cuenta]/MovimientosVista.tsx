@@ -27,14 +27,14 @@ export default function MovimientosVista({
   puedeEditar: boolean;
   esTitular?: boolean;    // puede crear pagos programados (Duplicar como pago programado)
   abrirNuevo?: boolean;   // ?nuevo=1: abre directo la captura (acceso rápido del celular)
-  dictado?: { inicial: Inicial; aviso: string };   // ?voz=1: captura prellenada con lo dictado
+  dictado?: { inicial: Inicial; aviso: string; pendienteId: number; fecha: string };   // ?pendiente=<id>: registrar una grabación
 }) {
   const [abierto, setAbierto] = useState<Movimiento | "nuevo" | "transferencia" | null>(puedeEditar && abrirNuevo ? "nuevo" : null);
   // Se quita ?nuevo=1 de la dirección para que al recargar no se vuelva a abrir
   useEffect(() => {
     if (!abrirNuevo) return;
     const u = new URL(window.location.href);
-    for (const k of ["nuevo", "voz", "tipo", "monto", "prov", "conc", "dicho"]) u.searchParams.delete(k);
+    for (const k of ["nuevo", "pendiente"]) u.searchParams.delete(k);
     window.history.replaceState(null, "", u.pathname + u.search);
   }, [abrirNuevo]);
   const [version, setVersion] = useState(0);
@@ -98,6 +98,8 @@ export default function MovimientosVista({
           cuentasMover={cuentas}
           inicial={abierto === "nuevo" && conDictado ? dictado?.inicial : undefined}
           aviso={abierto === "nuevo" && conDictado ? dictado?.aviso : undefined}
+          pendienteId={abierto === "nuevo" && conDictado ? dictado?.pendienteId : undefined}
+          fechaInicial={abierto === "nuevo" && conDictado ? dictado?.fecha : undefined}
           onCerrar={() => { setAbierto(null); setConDictado(false); }}
         />
       )}

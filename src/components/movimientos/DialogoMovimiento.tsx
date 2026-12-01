@@ -64,7 +64,7 @@ export type Inicial = Plantilla & { proveedor_id: string };
 
 export function DialogoMovimiento({
   cuenta, movimiento, siguienteFolio, conceptos, proveedores, clasificaciones, puedeEditar, onCerrar,
-  cuentas, inicial, aviso, titulo: tituloFijo, vencimientoId, avisoPrevio, puedeProgramar = false, cuentasMover,
+  cuentas, inicial, aviso, titulo: tituloFijo, vencimientoId, avisoPrevio, puedeProgramar = false, cuentasMover, pendienteId, fechaInicial,
 }: {
   cuenta: CuentaCorta;
   movimiento: Movimiento | null;
@@ -79,6 +79,8 @@ export function DialogoMovimiento({
   aviso?: string;
   titulo?: string;
   vencimientoId?: number;
+  pendienteId?: number;           // grabación de "Pendientes de registro" que se está registrando
+  fechaInicial?: string;          // fecha propuesta para un movimiento nuevo (AAAA-MM-DD)
   avisoPrevio?: string;           // texto que explica qué avisos se enviarán al guardar
   puedeProgramar?: boolean;       // muestra "Duplicar como pago programado" (solo el titular)
   cuentasMover?: CuentaCorta[];   // al editar: cuentas a las que se puede pasar el movimiento si se capturó en la equivocada
@@ -200,6 +202,7 @@ export function DialogoMovimiento({
             </p>
           )}
           {vencimientoId && <input type="hidden" name="vencimiento_id" value={vencimientoId} />}
+          {pendienteId && <input type="hidden" name="pendiente_id" value={pendienteId} />}
           {m && puedeEditar && !m.transferencia_id && !m.es_ajuste && (() => {
             const destinos = (cuentasMover ?? []).filter((c) => c.activa && c.cuenta_id !== cuenta.cuenta_id && c.moneda === cuenta.moneda);
             return destinos.length ? (
@@ -228,7 +231,7 @@ export function DialogoMovimiento({
             <input key={folio.version} id="m-folio" name="folio" type="text" inputMode="numeric" defaultValue={folio.version ? String(folio.valor) : val("folio", m ? String(m.folio) : String(folio.valor))} className="input num" aria-invalid={!!e.folio} />
           </Campo>
           <Campo id="m-fecha" etiqueta="Fecha" requerido error={e.fecha} className="sm:col-span-2">
-            <input id="m-fecha" name="fecha" type="date" required defaultValue={val("fecha", m?.fecha ?? hoyCDMX())} className="input" aria-invalid={!!e.fecha} />
+            <input id="m-fecha" name="fecha" type="date" required defaultValue={val("fecha", m?.fecha ?? fechaInicial ?? hoyCDMX())} className="input" aria-invalid={!!e.fecha} />
           </Campo>
           <Campo id="m-ref" etiqueta="Cheque / referencia" className={`sm:col-span-2 ${extra}`}>
             <input id="m-ref" name="referencia" type="text" defaultValue={val("referencia", m?.referencia ?? p?.referencia ?? "")} className="input" maxLength={100} />

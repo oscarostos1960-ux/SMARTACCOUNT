@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Home, ArrowLeftRight, FileSearch, CalendarClock, Upload, BarChart3, Landmark, Users, Tag, Tags,
-  Building2, Coins, Layers, ShieldCheck, Menu, X, LogOut, Wand2, KeyRound, Settings,
+  Building2, Coins, Layers, ShieldCheck, Menu, X, LogOut, Wand2, KeyRound, Settings, Mic,
 } from "lucide-react";
 import Logo from "./Logo";
 
@@ -18,6 +18,7 @@ const SECCIONES: { titulo?: string; items: Item[]; soloTitular?: boolean }[] = [
       { href: "/transacciones", texto: "Transacciones", icono: ArrowLeftRight },
       { href: "/reporte", texto: "Reporte de movimientos", icono: FileSearch },
       { href: "/pagos-programados", texto: "Pagos programados", icono: CalendarClock },
+      { href: "/pendientes", texto: "Pendientes de registro", icono: Mic },
       { href: "/importar", texto: "Importar estados de cuenta", icono: Upload },
       { href: "/reportes", texto: "Reportes", icono: BarChart3 },
     ],
@@ -41,7 +42,7 @@ const SECCIONES: { titulo?: string; items: Item[]; soloTitular?: boolean }[] = [
   ] },
 ];
 
-export default function Navegacion({ nombre, rol, espacio }: { nombre: string; rol: string; espacio?: string | null }) {
+export default function Navegacion({ nombre, rol, espacio, pendientes = 0 }: { nombre: string; rol: string; espacio?: string | null; pendientes?: number }) {
   const ruta = usePathname();
   const [abierto, setAbierto] = useState(false);
 
@@ -84,7 +85,10 @@ export default function Navegacion({ nombre, rol, espacio }: { nombre: string; r
                       }`}
                     >
                       <Icono className="h-4 w-4" aria-hidden />
-                      {it.texto}
+                      <span className="flex-1">{it.texto}</span>
+                      {it.href === "/pendientes" && pendientes > 0 && (
+                        <span className="rounded-full bg-accent-strong px-2 py-0.5 text-xs font-bold text-white" aria-label={`${pendientes} por registrar`} data-cuenta-pendientes>{pendientes}</span>
+                      )}
                     </Link>
                   </li>
                 );

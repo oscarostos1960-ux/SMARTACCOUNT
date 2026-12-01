@@ -24,14 +24,18 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Cuentas activas donde puede registrar movimientos (para el botón "Registrar" del celular)
   const [permisos, espacio] = await Promise.all([obtenerPermisos(), obtenerEspacio()]);
   const supabase = await createClient();
-  const { data } = await supabase.from("v_saldos_cuentas").select("cuenta_id, nombre, moneda, saldo, activa").eq("activa", true).order("nombre");
+  const [{ data }, { count: pendientes }] = await Promise.all([
+    supabase.from("v_saldos_cuentas").select("cuenta_id, nombre, moneda, saldo, activa").eq("activa", true).order("nombre"),
+    // Grabaciones por registrar (número junto a "Pendientes de registro" en el menú)
+    supabase.from("pendientes_registro").select("id", { count: "exact", head: true }).eq("estado", "pendiente"),
+  ]);
   const cuentasRapidas: CuentaRapida[] = (data ?? [])
     .filter((c) => permisos.puedeEditar(Number(c.cuenta_id)))
     .map((c) => ({ cuenta_id: Number(c.cuenta_id), nombre: String(c.nombre), moneda: String(c.moneda ?? "MXN"), saldo: Number(c.saldo ?? 0) }));
 
   return (
     <div className="min-h-screen">
-      <Navegacion nombre={perfil.nombre} rol={perfil.rol} espacio={espacio.principal ? null : espacio.nombre} />
+      <Navegacion nombre={perfil.nombre} rol={perfil.rol} espacio={espacio.principal ? null : espacio.nombre} pendientes={pendientes ?? 0} />
       <main className="px-4 pb-28 pt-6 sm:px-6 lg:ml-64 lg:px-10 lg:py-10">{children}</main>
       <BarraMovil cuentas={cuentasRapidas} esTitular={permisos.esTitular} />
       <GuardiaApp />

@@ -11,9 +11,7 @@ import {
   type CuentaCorta, type Movimiento, type SaldoCuenta, type Totales,
 } from "@/lib/transacciones";
 import MovimientosVista from "./MovimientosVista";
-import { ultimoMovimientoProveedor } from "../actions";
 import type { Inicial } from "@/components/movimientos/DialogoMovimiento";
-import { hoyCDMX } from "@/lib/formato";
 
 export async function generateMetadata(props: PageProps<"/transacciones/[cuenta]">): Promise<Metadata> {
   const { cuenta } = await props.params;
@@ -52,40 +50,27 @@ export default async function CuentaPage(props: PageProps<"/transacciones/[cuent
     .filter((c) => c.activa && c.naturaleza === "credito").findIndex((c) => Number(c.cuenta_id) === cuentaId);
   const otras = ((cuentasR.data ?? []) as CuentaCorta[]).filter((c) => c.cuenta_id !== cuentaId && c.activa && permisos.puedeEditar(c.cuenta_id));
 
-  // ?voz=1: movimiento dictado desde el celular (cuenta, cargo/abono, importe, proveedor y concepto)
-  let dictado: { inicial: Inicial; aviso: string } | undefined;
-  if (sp.voz === "1" && sp.nuevo === "1" && puedeEditar) {
-    const texto = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
-    const id = (k: string, lista: { valor: string; activo: boolean }[]) => {
-      const v = texto(k);
-      return /^\d+$/.test(v) && lista.some((x) => x.valor === v && x.activo) ? v : "";
-    };
-    const proveedorId = id("prov", catalogos.proveedores);
-    const conceptoId = id("conc", catalogos.conceptos);
-    const monto = /^\d+(\.\d{1,2})?$/.test(texto("monto")) ? texto("monto") : "";
-    // Como al elegir el proveedor a mano: se copian los datos de su último movimiento,
-    // pero lo dictado (tipo, importe y concepto) manda.
-    const ultimo = proveedorId ? await ultimoMovimientoProveedor(Number(proveedorId), cuentaId) : null;
-    const dicho = texto("dicho").slice(0, 300);
-    dictado = {
-      inicial: {
-        tipo: texto("tipo") === "abono" ? "abono" : "cargo",
-        monto,
-        descripcion: ultimo?.descripcion ?? "",
-        concepto_id: conceptoId || (ultimo?.concepto_id ?? ""),
-        referencia: "",
-        leyenda1: ultimo?.leyenda1 ?? "",
-        leyenda2: ultimo?.leyenda2 ?? "",
-        leyenda3: ultimo?.leyenda3 ?? "",
-        observaciones: "",
-        clasificaciones: ultimo?.clasificaciones ?? [],
-        folio_origen: 0,
-        fecha_origen: hoyCDMX(),
-        cuenta_origen: "",
-        proveedor_id: proveedorId,
-      },
-      aviso: `Dictado: “${dicho}”.${ultimo ? " Transacción, leyendas y clasificaciones copiadas de su último movimiento." : ""} Revisa y toca Guardar; lo demás lo puedes completar después.`,
-    };
+  // ?pendiente=<id>: registrar un movimiento grabado por voz (Pendientes de registro)
+  let dictado: { inicial: Inicial; aviso: string; pendienteId: number; fecha: string } | undefined;
+  const pendienteId = typeof sp.pendiente === "string" && /^\d+$/.test(sp.pendiente) ? Number(sp.pendiente) : 0;
+  if (pendienteId && sp.nuevo === "1" && puedeEditar) {
+    const { data: pend } = await supabase.from("pendientes_registro").select("id, transcripcion, created_at, estado").eq("id", pendienteId).maybeSingle();
+    if (pend && pend.estado === "pendiente") {
+      const fecha = new Date(String(pend.created_at)).toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+      const texto = String(pend.transcripcion ?? "").trim();
+      dictado = {
+        pendienteId,
+        fecha,
+        inicial: {
+          tipo: "cargo", monto: "", descripcion: "", concepto_id: "", referencia: "",
+          leyenda1: "", leyenda2: "", leyenda3: "",
+          observaciones: texto.slice(0, 1000),
+          clasificaciones: [], folio_origen: 0, fecha_origen: fecha, cuenta_origen: "", proveedor_id: "",
+        },
+        aviso: texto ? `Grabado: “${texto.slice(0, 300)}”. La transcripción quedó en Observaciones. Al guardar, sale de Pendientes de registro.`
+          : "Grabación sin transcripción: escúchala en Pendientes de registro. Al guardar, sale de esa lista.",
+      };
+    }
   }
 
   return (

@@ -195,6 +195,16 @@ export async function guardarMovimiento(
     // El movimiento ya quedó guardado: no se regresa error para no capturarlo dos veces.
     if (error) console.error("No se pudo marcar el vencimiento como pagado", vencimientoId, error.message);
   }
+
+  // Registro de una grabación de "Pendientes de registro": sale de la lista y queda ligada al movimiento.
+  const pendienteId = idOpcional(fd, "pendiente_id");
+  if (!id && pendienteId && movimientoId) {
+    const { error } = await supabase.from("pendientes_registro")
+      .update({ estado: "registrado", transaccion_id: movimientoId, registrado_en: new Date().toISOString() })
+      .eq("id", pendienteId).eq("estado", "pendiente");
+    if (error) console.error("No se pudo marcar el pendiente como registrado", pendienteId, error.message);
+    revalidatePath("/pendientes");
+  }
   refrescar();
   return { ok: true, id: movimientoId ?? undefined, avisar: avisar.length ? avisar : undefined };
 }
