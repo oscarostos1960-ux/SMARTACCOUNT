@@ -108,7 +108,20 @@ async function construirAnalisis(supabase: Supa, imp: {
       .lte("periodo_fin", datos.periodo_inicio).order("periodo_fin", { ascending: false }).limit(1);
     const p = prev?.[0] as { archivo_nombre: string; saldo_final: number | string | null; periodo_fin: string | null } | undefined;
     const finAnterior = p?.saldo_final !== null && p?.saldo_final !== undefined ? Number(p.saldo_final) : null;
+    // Si no coincide con el estado anterior, se compara contra el saldo de la cuenta un día antes del periodo:
+    // el mes intermedio pudo entrar por otro lado (una "Consulta" del banco sin saldos, o capturado a mano).
+    let cuadraConCuenta = false;
     if (p && finAnterior !== null && Number.isFinite(finAnterior) && Math.abs(finAnterior - datos.saldo_inicial) >= 0.015) {
+      const { data: ultimo } = await supabase.from("v_transacciones").select("saldo")
+        .eq("cuenta_id", cuentaId).lt("fecha", datos.periodo_inicio).order("folio", { ascending: false }).limit(1);
+      const saldoCuenta = ultimo?.[0]?.saldo;
+      if (saldoCuenta !== null && saldoCuenta !== undefined) {
+        // En tarjetas, la deuda está en negativo en la cuenta y en positivo en el estado
+        const enEstado = datos.tipo_producto === "tarjeta_credito" ? -Number(saldoCuenta) : Number(saldoCuenta);
+        cuadraConCuenta = Math.abs(enEstado - datos.saldo_inicial) < 0.015;
+      }
+    }
+    if (!cuadraConCuenta && p && finAnterior !== null && Number.isFinite(finAnterior) && Math.abs(finAnterior - datos.saldo_inicial) >= 0.015) {
       const m = (n: number) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
       saltoSaldo = `El saldo anterior de este estado (${m(datos.saldo_inicial)}) no coincide con el saldo final del estado anterior que importaste, "${p.archivo_nombre}" (${m(finAnterior)}). `
         + `La diferencia es de ${m(Math.abs(datos.saldo_inicial - finAnterior))}: puede faltar un mes, o uno de los dos saldos se leyó mal (por ejemplo, un saldo a favor que se tomó como $0). Aunque este estado cuadre, la cuenta no coincidirá con el banco hasta corregirlo.`;
