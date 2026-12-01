@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 // Lo que la IA debe devolver al leer un estado de cuenta (PDF o XML).
+// Ojo: la API de la IA acepta como máximo 16 campos que puedan venir vacíos (null); hoy hay 13.
+// En resumen_cargos los importes van en 0 cuando no hay, para no pasar ese límite.
 export const esquemaEstado = z.object({
   banco: z.string().describe("Nombre del banco emisor, p. ej. Banamex, BBVA, Scotiabank"),
   tipo_producto: z.enum(["cuenta", "tarjeta_credito", "otro"])
@@ -27,10 +29,10 @@ export const esquemaEstado = z.object({
       .describe("Solo tarjetas de crédito: últimos 4 dígitos de la tarjeta (titular, adicional o digital) que hizo el movimiento, según el encabezado de su sección. null en cargos del banco sin tarjeta"),
   })),
   resumen_cargos: z.object({
-    intereses: z.number().nullable().describe("Intereses cargados en el periodo según el resumen (0 si no hay)"),
-    comisiones: z.number().nullable().describe("Comisiones cargadas en el periodo según el resumen (0 si no hay)"),
-    iva: z.number().nullable().describe("IVA de intereses y comisiones del periodo según el resumen (0 si no hay)"),
-    meses: z.number().nullable().optional().describe("Mensualidades de compras a meses que suma el resumen del periodo, p. ej. 'Cargos compras a meses (capital)' (0 si no hay)"),
+    intereses: z.number().describe("Intereses cargados en el periodo según el resumen (0 si no hay)"),
+    comisiones: z.number().describe("Comisiones cargadas en el periodo según el resumen (0 si no hay)"),
+    iva: z.number().describe("IVA de intereses y comisiones del periodo según el resumen (0 si no hay)"),
+    meses: z.number().optional().describe("Mensualidades de compras a meses que suma el resumen del periodo, p. ej. 'Cargos compras a meses (capital)' (0 si no hay)"),
   }).nullable().optional().describe("Solo tarjetas de crédito: los cargos del banco que muestra el resumen del periodo"),
   notas: z.string().nullable().describe("Advertencias: páginas ilegibles, secciones dudosas, compras a meses, etc."),
 });
