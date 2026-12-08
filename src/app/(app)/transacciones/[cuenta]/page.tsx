@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPermisos } from "@/lib/auth";
 import { EncabezadoCuenta } from "@/components/Plastico";
@@ -75,9 +75,14 @@ export default async function CuentaPage(props: PageProps<"/transacciones/[cuent
 
   return (
     <div className="mx-auto max-w-7xl">
-      <Link href="/transacciones" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-primary">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Todas las cuentas
-      </Link>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Link href="/transacciones" className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Todas las cuentas
+        </Link>
+        <Link href={`/estados-de-cuenta?cuenta=${cuentaId}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline" data-ver-estados>
+          <FileText className="h-4 w-4" aria-hidden /> Estados de cuenta de esta cuenta
+        </Link>
+      </div>
       <div className="mb-6">
         <EncabezadoCuenta c={cuenta} i={Math.max(0, lugar)}
           detalle={[cuenta.banco, cuenta.tipo_cuenta, cuenta.moneda].filter(Boolean).join(" · ") + (!cuenta.activa ? " · cuenta inactiva" : "") + (!puedeEditar ? " · solo consulta" : "")} />

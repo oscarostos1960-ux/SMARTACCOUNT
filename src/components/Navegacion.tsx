@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Home, ArrowLeftRight, FileSearch, CalendarClock, Upload, BarChart3, Landmark, Users, Tag, Tags,
-  Building2, Coins, Layers, ShieldCheck, Menu, X, LogOut, Wand2, KeyRound, Settings, Mic,
+  Building2, Coins, Layers, ShieldCheck, Menu, X, LogOut, Wand2, KeyRound, Settings, Mic, FileText,
 } from "lucide-react";
 import Logo from "./Logo";
 
@@ -20,6 +20,7 @@ const SECCIONES: { titulo?: string; items: Item[]; soloTitular?: boolean }[] = [
       { href: "/pagos-programados", texto: "Pagos programados", icono: CalendarClock },
       { href: "/pendientes", texto: "Pendientes de registro", icono: Mic },
       { href: "/importar", texto: "Importar estados de cuenta", icono: Upload },
+      { href: "/estados-de-cuenta", texto: "Estados de cuenta", icono: FileText },
       { href: "/reportes", texto: "Reportes", icono: BarChart3 },
     ],
   },
