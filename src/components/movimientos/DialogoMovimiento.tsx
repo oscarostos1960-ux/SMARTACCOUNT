@@ -226,6 +226,11 @@ export function DialogoMovimiento({
             <Combobox id="m-proveedor" nombre="proveedor_id" opciones={proveedoresVisibles} valorInicial={val("proveedor_id", m?.proveedor_id ? String(m.proveedor_id) : inicial?.proveedor_id ?? "")} placeholder="Buscar proveedor…" onCambio={alElegirProveedor} onCrear={altaRapida(crearProveedorRapido)} />
           </Campo>
 
+          {/* Concepto junto a "A favor de" (como en Pagos programados); se vuelve a dibujar al prellenar */}
+          <Campo id="m-concepto" etiqueta="Concepto" className="sm:col-span-6">
+            <Combobox key={`c${version}`} id="m-concepto" nombre="concepto_id" opciones={conceptosVisibles} valorInicial={conceptoInicial} placeholder="Buscar concepto…" onCrear={altaRapida(crearConceptoRapido)} />
+          </Campo>
+
           <Campo id="m-folio" etiqueta="Folio" error={e.folio} className={`sm:col-span-2 ${extra}`}
             ayuda={m ? "Si cambias la fecha, se acomoda solo; si cambias el folio, se mueve a ese lugar." : "Se acomoda solo según la fecha. Si escribes un folio ya ocupado, se inserta ahí y los siguientes se recorren."}>
             <input key={folio.version} id="m-folio" name="folio" type="text" inputMode="numeric" defaultValue={folio.version ? String(folio.valor) : val("folio", m ? String(m.folio) : String(folio.valor))} className="input num" aria-invalid={!!e.folio} />
@@ -268,11 +273,8 @@ export function DialogoMovimiento({
             <Campo id="m-l3" etiqueta="Leyenda 3" className={`sm:col-span-6 ${extra}`}>
               <input id="m-l3" name="leyenda3" type="text" defaultValue={val("leyenda3", m?.leyenda3 ?? p?.leyenda3 ?? "")} className="input" maxLength={500} />
             </Campo>
-            <Campo id="m-concepto" etiqueta="Concepto" className={cuentaSel.moneda !== "MXN" ? "sm:col-span-4" : "sm:col-span-6"}>
-              <Combobox id="m-concepto" nombre="concepto_id" opciones={conceptosVisibles} valorInicial={conceptoInicial} placeholder="Buscar concepto…" onCrear={altaRapida(crearConceptoRapido)} />
-            </Campo>
             {cuentaSel.moneda !== "MXN" ? (
-              <Campo id="m-tc" etiqueta="Tipo de cambio" error={e.tipo_cambio} className="sm:col-span-2" ayuda={`Pesos por 1 ${cuentaSel.moneda}`}>
+              <Campo id="m-tc" etiqueta="Tipo de cambio" error={e.tipo_cambio} className="sm:col-span-3" ayuda={`Pesos por 1 ${cuentaSel.moneda}`}>
                 <input id="m-tc" name="tipo_cambio" type="text" inputMode="decimal" defaultValue={val("tipo_cambio", m ? String(Number(m.tipo_cambio)) : "1")} className="input num text-right" />
               </Campo>
             ) : (

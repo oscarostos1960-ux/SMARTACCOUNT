@@ -102,12 +102,12 @@ export default function FiltrosMovimientos({
             </select>
           </div>
           <div>
-            <label htmlFor="f-concepto" className="label">Concepto</label>
-            <Combobox id="f-concepto" nombre="concepto" opciones={conceptos} valorInicial={filtros.concepto ? String(filtros.concepto) : ""} placeholder="Todos" />
-          </div>
-          <div>
             <label htmlFor="f-proveedor" className="label">A favor de</label>
             <Combobox id="f-proveedor" nombre="proveedor" opciones={proveedores} valorInicial={filtros.proveedor ? String(filtros.proveedor) : ""} placeholder="Todos" />
+          </div>
+          <div>
+            <label htmlFor="f-concepto" className="label">Concepto</label>
+            <Combobox id="f-concepto" nombre="concepto" opciones={conceptos} valorInicial={filtros.concepto ? String(filtros.concepto) : ""} placeholder="Todos" />
           </div>
           <fieldset className="sm:col-span-2 lg:col-span-4" data-filtro-clasif>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
