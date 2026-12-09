@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Estados de cuenta" };
 type Estado = {
   id: number; archivo_nombre: string; archivo_ruta: string; archivo_tipo: string; estado: string; banco: string | null;
   periodo_inicio: string | null; periodo_fin: string | null; saldo_inicial: number | null; saldo_final: number | null;
-  movimientos_importados: number; created_at: string;
+  movimientos_importados: number; created_at: string; archivo_huella: string | null;
 };
 
 const periodo = (e: Estado) => (e.periodo_inicio && e.periodo_fin ? `${fecha(e.periodo_inicio)} al ${fecha(e.periodo_fin)}` : null);
@@ -36,12 +36,20 @@ export default async function EstadosPage(props: PageProps<"/estados-de-cuenta">
   if (cuenta) {
     const [estR, concR] = await Promise.all([
       supabase.from("importaciones")
-        .select("id, archivo_nombre, archivo_ruta, archivo_tipo, estado, banco, periodo_inicio, periodo_fin, saldo_inicial, saldo_final, movimientos_importados, created_at")
+        .select("id, archivo_nombre, archivo_ruta, archivo_tipo, estado, banco, periodo_inicio, periodo_fin, saldo_inicial, saldo_final, movimientos_importados, created_at, archivo_huella")
         .eq("cuenta_id", cuenta.cuenta_id).in("estado", ["importado", "leido"])
         .order("periodo_fin", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(300),
       supabase.rpc("conciliacion_estados", { p_cuenta: cuenta.cuenta_id }),
     ]);
-    estados = (estR.data ?? []) as Estado[];
+    // El mismo archivo importado en dos tandas se muestra una sola vez (con todos sus movimientos)
+    const porArchivo = new Map<string, Estado>();
+    for (const e of (estR.data ?? []) as Estado[]) {
+      const clave = e.archivo_huella ? `${e.archivo_huella}|${e.estado}` : `id${e.id}`;
+      const ya = porArchivo.get(clave);
+      if (ya) ya.movimientos_importados += e.movimientos_importados;
+      else porArchivo.set(clave, { ...e });
+    }
+    estados = [...porArchivo.values()];
     for (const r of (concR.data ?? []) as { importacion_id: number; saldo_sistema: number | null; movimientos_periodo: number }[]) {
       sistema.set(Number(r.importacion_id), { saldo: r.saldo_sistema === null ? null : Number(r.saldo_sistema), movs: Number(r.movimientos_periodo) });
     }
@@ -112,7 +120,7 @@ export default async function EstadosPage(props: PageProps<"/estados-de-cuenta">
                   {dif !== null && Math.abs(dif) >= 0.01 && e.estado === "importado" && (
                     <p className="mt-2 text-sm text-muted">
                       Revisa los movimientos del periodo: puede faltar alguno, haber uno duplicado o capturado en otra cuenta.
-                      {tarjeta && " En tarjetas, un cargo hecho el día del corte a veces aparece hasta el estado siguiente."}
+                      {" Un movimiento capturado a mano el día del corte a veces el banco lo cobra hasta el estado siguiente."}
                     </p>
                   )}
 
